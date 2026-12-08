@@ -1,6 +1,17 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Ofertas Los Pinos</title>
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-N2M4W95V5Q"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-N2M4W95V5Q',{page_title:'Ofertas'});
+function ga(n,p){try{gtag('event',n,p||{})}catch(e){}}
+document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a)return;const u=a.getAttribute('href');if(u.startsWith('#'))return;
+ const li=a.closest('li');const t=(a.querySelector('b')||a).textContent.trim().slice(0,80);const ctx=li&&li.querySelector('b')&&!a.querySelector('b')?li.querySelector('b').textContent.trim():'';
+ const box=a.closest('.drop');const grp=box&&box.previousElementSibling&&box.previousElementSibling.querySelector?((box.previousElementSibling.querySelector('b')||{}).textContent||''):'';
+ ga('clic_enlace',{boton:grp||t,detalle:ctx||t,destino:(u.match(/^https?:\/\/([^/?]+)/)||[,u])[1]});},true);
+document.addEventListener('click',e=>{const b=e.target.closest('button.lk');if(b&&b.getAttribute('aria-expanded')!=='true')ga('abre_seccion',{boton:(b.querySelector('b')||b).textContent.trim()});},true);
+</script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -466,7 +477,7 @@ function where(it){const s=STORES.filter(x=>x in it.s);
   return 'En '+s.length+' sucursales';}
 const cnt=st=>DATA.reduce((n,f)=>n+f.items.filter(it=>!st||st in it.s).length,0);
 ['',...STORES].forEach(st=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.s=st;
-  b.innerHTML=`<span>${st||'Todas'}<em>${CITY[st]}</em></span><small>${cnt(st)}</small>`;b.onclick=()=>setStore(st);seg.appendChild(b);});
+  b.innerHTML=`<span>${st||'Todas'}<em>${CITY[st]}</em></span><small>${cnt(st)}</small>`;b.onclick=()=>{ga('elige_sucursal',{sucursal:st||'Todas'});setStore(st);};seg.appendChild(b);});
 function render(){
   chips.innerHTML='';list.innerHTML='';let tot=0,mx=0;
   DATA.forEach(f=>{
@@ -505,7 +516,7 @@ let CART={};try{CART=JSON.parse(localStorage.getItem('lista')||'{}')||{}}catch(e
 const saveCart=()=>{try{localStorage.setItem('lista',JSON.stringify(CART))}catch(e){}};
 const myCart=()=>{const c=CART[store]||{};Object.keys(c).forEach(k=>{if(!ITEM[store+'|'+k])delete c[k]});return c;};
 function addBtn(it){const c=it.c[store],inC=!!(CART[store]||{})[c];return `<button type="button" class="addb${inC?' in':''}" data-c="${c}" aria-pressed="${inC}">${inC?'✓ En tu lista':'+ Agregar'}</button>`;}
-function toggleCart(c){if(!store)return;const m=CART[store]=CART[store]||{};if(m[c])delete m[c];else m[c]=1;saveCart();
+function toggleCart(c){if(!store)return;const m=CART[store]=CART[store]||{};if(m[c])delete m[c];else{m[c]=1;ga('agrega_a_lista',{sucursal:store,producto:(ITEM[store+'|'+c]||{}).n||c});}saveCart();
   document.querySelectorAll(`.addb[data-c="${c}"]`).forEach(b=>{const v=!!m[c];b.classList.toggle('in',v);b.setAttribute('aria-pressed',String(v));b.textContent=v?'✓ En tu lista':'+ Agregar';});drawCart();}
 function drawCart(){let bar=$('cartBar');const m=myCart(),n=Object.keys(m).length;
   const ct=$('cartTop'),ch=$('cartHero'),nav=document.querySelector('nav.fams');
@@ -530,7 +541,7 @@ function openSheet(){const m=myCart();let sh=$('cartSheet');if(sh)sh.remove();
   sh.querySelector('.send').onclick=()=>{const ni=$('cnm'),nm=ni.value.trim();if(!nm){ni.classList.add('bad');ni.setAttribute('aria-invalid','true');$('cnmE').hidden=false;ni.focus();return;}ni.classList.remove('bad');ni.removeAttribute('aria-invalid');$('cnmE').hidden=true;try{localStorage.setItem('nombre',nm)}catch(e){}
     const L=Object.entries(myCart()).map(([c,q])=>{const it=ITEM[store+'|'+c];const u=it.u||'pieza',uu=q==1?u:u.replace(/^(pieza|caja|pie)/,'$1s');return `• ${q} ${uu} — ${it.n}${it.p?' ('+it.p+' %)':' (precio especial)'}`});
     const msg=`Hola, soy ${nm}. Vengo de la página de ofertas de Cierre de año y quiero cotizar esta lista en la sucursal ${store}:\n\n${L.join('\n')}\n\n¿Me confirman precio y existencia?`;
-    window.open('https://wa.me/'+WA[store]+'?text='+encodeURIComponent(msg),'_blank','noopener');};
+    ga('envia_lista',{sucursal:store,productos:L.length});window.open('https://wa.me/'+WA[store]+'?text='+encodeURIComponent(msg),'_blank','noopener');};
   document.addEventListener('keydown',function k(e){if(e.key==='Escape'){document.removeEventListener('keydown',k);if(document.body.contains(sh))close();}});
   (nm?sh.querySelector('.send'):$('cnm')).focus();}
 
@@ -567,7 +578,7 @@ list.addEventListener('click',e=>{const ab=e.target.closest('.addb');if(ab){togg
   if(u) st=STORES.find(x=>slug(x)===slug(u))||''; else {try{st=localStorage.getItem('suc')||''}catch(e){}}
   store=STORES.includes(st)?st:''; render();})();
 
-function openCombos(v){const b=$('cBtn'),o=v===undefined?b.getAttribute('aria-expanded')!=='true':v;b.setAttribute('aria-expanded',String(o));$('cBody').hidden=!o;$('cTxt').textContent=o?'Ocultar':'Ver los combos';}
+function openCombos(v){if(v!==false)ga('ver_combos');const b=$('cBtn'),o=v===undefined?b.getAttribute('aria-expanded')!=='true':v;b.setAttribute('aria-expanded',String(o));$('cBody').hidden=!o;$('cTxt').textContent=o?'Ocultar':'Ver los combos';}
 $('cBtn').onclick=()=>openCombos();
 document.querySelectorAll('.nvl button').forEach(b=>b.onclick=()=>{if(q.value){q.value='';filter();}
   let el=document.getElementById(b.dataset.t);
